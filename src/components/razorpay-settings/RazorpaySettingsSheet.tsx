@@ -51,7 +51,11 @@ export function RazorpaySettingsSheet({
   );
 }
 
-const panelClassName = "flex min-h-0 flex-col data-hidden:hidden";
+// A panel left is hidden at once: Base UI keeps it shown, inert, until its
+// exit ends (about a second), which would show both tabs and let the old
+// body's scroll set the header.
+const panelClassName =
+  "flex min-h-0 flex-col data-hidden:hidden data-ending-style:hidden";
 
 function RazorpaySettings({
   facilityId,
@@ -74,17 +78,13 @@ function RazorpaySettings({
   const [posOpened, setPosOpened] = useState(false);
 
   // The header compacts as its body scrolls. Each tab has a body of its own,
-  // so the body a tab switch shows sets it again: found by its tab, as the
-  // panel leaving stays unhidden for its exit, and on the next task, once the
-  // panel arriving is unhidden.
+  // so the body a tab switch shows sets it again. It is found by its tab: the
+  // panel being left stays unhidden until its exit has ended.
   const tabsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      tabsRef.current
-        ?.querySelector(`[data-tab="${tab}"] [data-slot="sheet-body"]`)
-        ?.dispatchEvent(new Event("scroll"));
-    });
-    return () => window.clearTimeout(timer);
+    tabsRef.current
+      ?.querySelector(`[data-tab="${tab}"] [data-slot="sheet-body"]`)
+      ?.dispatchEvent(new Event("scroll"));
   }, [tab]);
 
   return (

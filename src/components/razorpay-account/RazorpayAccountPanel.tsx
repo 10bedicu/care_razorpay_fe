@@ -11,6 +11,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePosConfig } from "@/hooks/usePosConfig";
+import {
+  useFocusAfterRecovery,
+  useRetainedError,
+} from "@/hooks/useRetainedError";
 import { useRazorpayAccount } from "@/hooks/useRazorpayAccount";
 import { I18NNAMESPACE } from "@/lib/constants";
 
@@ -35,8 +39,15 @@ export function RazorpayAccountPanel({
   // mounted, hidden, while the POS tab is open) and lose what was typed.
   const [posAnswered, setPosAnswered] = useState(false);
   if (!posAnswered && !posConfig.isLoading) setPosAnswered(true);
+  // kept while Retry runs, so the alert and its focused button stay
+  const accountFault = useRetainedError(account.error, account.isSuccess);
+  // once it clears, focus left by the Retry button moves to what loaded
+  const currentRef = useFocusAfterRecovery<HTMLDivElement>(accountFault);
 
-  if (account.isLoading || (!posAnswered && posConfig.isLoading)) {
+  if (
+    (account.isLoading && accountFault === null) ||
+    (!posAnswered && posConfig.isLoading)
+  ) {
     return (
       <>
         <SheetBody>
@@ -63,10 +74,10 @@ export function RazorpayAccountPanel({
     : true;
 
   const current: ReactNode = (
-    <>
-      {account.error ? (
+    <div ref={currentRef} tabIndex={-1} className="outline-none">
+      {accountFault !== null ? (
         <RequestErrorAlert
-          error={account.error}
+          error={accountFault}
           title={t("razorpay_account_load_failed")}
           role="status"
           action={
@@ -99,10 +110,10 @@ export function RazorpayAccountPanel({
           }
         />
       )}
-    </>
+    </div>
   );
 
-  if (canEdit && !account.error) {
+  if (canEdit && accountFault === null) {
     return (
       <ConfigureRazorpayAccountForm
         facilityId={facilityId}

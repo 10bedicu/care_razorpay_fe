@@ -11,6 +11,10 @@ import { Separator } from "@/components/ui/separator";
 import { SheetBody, SheetFooter } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePosConfig } from "@/hooks/usePosConfig";
+import {
+  useFocusAfterRecovery,
+  useRetainedError,
+} from "@/hooks/useRetainedError";
 import { I18NNAMESPACE } from "@/lib/constants";
 import { posSetupIssue } from "@/lib/pos/admin";
 import { posAccess } from "@/lib/pos/config";
@@ -48,14 +52,25 @@ function PosSettingsBody({ facilityId }: { facilityId: string }) {
   const config = usePosConfig(facilityId);
   const access = posAccess(config);
   const { retrying, retry } = useUserRetry(config.refetch);
+  // kept while Retry runs, so the alert and its focused button stay
+  const fault = useRetainedError(
+    access.state === "error" ? access.error : null,
+    access.state === "ready" || access.state === "hidden",
+  );
+  // once it clears, focus left by the Retry button moves to what loaded
+  const contentRef = useFocusAfterRecovery<HTMLDivElement>(fault);
   // a superuser's saved credentials are not called missing when the
   // deployment lacks the POS server address; a manager cannot tell which
   const setupIssue = access.config ? posSetupIssue(access.config) : null;
 
   return (
     <SheetBody>
-      <div className="flex flex-col gap-6">
-        {access.state === "loading" && (
+      <div
+        ref={contentRef}
+        tabIndex={-1}
+        className="flex flex-col gap-6 outline-none"
+      >
+        {access.state === "loading" && !fault && (
           <>
             <div className="flex flex-col gap-4" aria-hidden="true">
               <Skeleton className="h-4 w-48" />
@@ -68,9 +83,9 @@ function PosSettingsBody({ facilityId }: { facilityId: string }) {
           </>
         )}
 
-        {access.state === "error" && (
+        {fault !== null && (
           <RequestErrorAlert
-            error={access.error}
+            error={fault}
             title={t("pos_admin__config_load_failed")}
             role="status"
             action={
