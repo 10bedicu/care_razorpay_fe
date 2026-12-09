@@ -3,7 +3,8 @@ export type RazorpayAccount = {
   account_id: string;
   facility_id: string;
   is_enabled: boolean;
-  metadata: {
+  /** Razorpay's own record of the account, as far as it was fetched. */
+  metadata: Partial<{
     business_type:
       | "public_limited"
       | "private_limited"
@@ -14,7 +15,7 @@ export type RazorpayAccount = {
     email: string;
     legal_business_name: string;
     customer_facing_business_name: string;
-  };
+  }> | null;
   created_date: string;
   modified_date: string;
 };

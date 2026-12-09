@@ -1,5 +1,8 @@
 export const I18NNAMESPACE = "care_razorpay_fe";
 
+/** Every plugin root and portal carries this class; plugin CSS is scoped to it. */
+export const SCOPE_CLASS = "care-razorpay-container";
+
 function getNumberEnv(name: keyof ImportMetaEnv, fallback: number): number {
   const raw = import.meta.env?.[name];
   const parsed = Number(raw);
