@@ -1,7 +1,7 @@
 export type PaymentLinkStatus =
   | "created"
   | "paid"
-  | "partial_paid"
+  | "partially_paid"
   | "expired"
   | "cancelled";
 
@@ -11,7 +11,7 @@ export type PaymentLink = {
   created_at: string;
   expire_by?: string | null;
   amount: number;
-  amount_paid: number;
+  amount_paid: number | null;
   status: PaymentLinkStatus;
 };
 
@@ -45,7 +45,7 @@ export type RefreshPaymentLinkResponse = {
   gateway_checked: boolean;
 };
 
-/** One shape for the dialog, whether the data came from CARE or Razorpay. */
+/** One shape for the sheet, whether the data came from CARE or Razorpay. */
 export type PaymentLinkView = {
   id: string;
   short_url: string;
@@ -58,14 +58,6 @@ export type PaymentLinkView = {
   review_reason?: string;
 };
 
-const GATEWAY_STATUS: Record<PaymentLinkStatus, PaymentRecordStatus> = {
-  created: "created",
-  paid: "paid",
-  partial_paid: "partially_paid",
-  expired: "expired",
-  cancelled: "cancelled",
-};
-
 export const paymentLinkViewFromGateway = (
   link: PaymentLink,
   record?: PaymentRecord
@@ -73,8 +65,8 @@ export const paymentLinkViewFromGateway = (
   id: link.id,
   short_url: link.short_url,
   amount: link.amount,
-  amount_paid: link.amount_paid,
-  status: record?.status ?? GATEWAY_STATUS[link.status] ?? "created",
+  amount_paid: link.amount_paid ?? 0,
+  status: record?.status ?? link.status,
   expire_by: link.expire_by,
   reference: record?.reference,
   needs_review: record?.needs_review,
@@ -97,6 +89,15 @@ export const paymentLinkViewFromRecord = (
     review_reason: record.review_reason,
   };
 };
+
+/** Razorpay's answer when it gave one, with CARE's status and review flags. */
+export const paymentLinkViewFromRefresh = ({
+  payment,
+  link,
+}: RefreshPaymentLinkResponse): PaymentLinkView =>
+  link
+    ? paymentLinkViewFromGateway(link, payment)
+    : paymentLinkViewFromRecord(payment);
 
 export type CreatePaymentLinkBody = {
   invoice_id: string;

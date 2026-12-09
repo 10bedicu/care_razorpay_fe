@@ -1,49 +1,28 @@
 import { clsx, type ClassValue } from "clsx";
+import { format, formatDistanceToNow, isValid } from "date-fns";
+import { toast as _toast, type ExternalToast } from "sonner";
 import { twMerge } from "tailwind-merge";
-import { toast as _toast, ToasterProps } from "sonner";
-import { User } from "@/types/user";
-import dayjs from "@/lib/dayjs";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// TODO: Share sonner toast package with core.
-const defaultToastOptions = {
-  position: "top-right" as ToasterProps["position"],
-  richColors: true,
-};
-
+/*
+ * sonner is shared with the host (vite.config.mts), so these toasts are shown
+ * by the host's <Toaster>, at its position and in its style.
+ */
 export const toast = {
-  error: (message: string, options = {}) =>
-    _toast.error(message, { ...defaultToastOptions, ...options }),
-  warning: (message: string, options = {}) =>
-    _toast.warning(message, { ...defaultToastOptions, ...options }),
-  success: (message: string, options = {}) =>
-    _toast.success(message, { ...defaultToastOptions, ...options }),
-  info: (message: string, options = {}) =>
-    _toast.info(message, { ...defaultToastOptions, ...options }),
-};
-
-export const formatCurrency = (value?: number) => {
-  if (value === undefined) {
-    return "NA";
-  }
-
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(value);
-};
-
-export const formatUserName = (user?: User) => {
-  if (!user) {
-    return "NA";
-  }
-
-  return [user.prefix, user.first_name, user.last_name, user.suffix]
-    .filter(Boolean)
-    .join(" ");
+  error: (message: string, options?: ExternalToast) =>
+    _toast.error(message, options),
+  warning: (message: string, options?: ExternalToast) =>
+    _toast.warning(message, options),
+  success: (message: string, options?: ExternalToast) =>
+    _toast.success(message, options),
+  info: (message: string, options?: ExternalToast) =>
+    _toast.info(message, options),
+  loading: (message: string, options?: ExternalToast) =>
+    _toast.loading(message, options),
+  dismiss: (id?: string | number) => _toast.dismiss(id),
 };
 
 export const formatDate = (date?: string | Date, relative?: boolean) => {
@@ -51,9 +30,26 @@ export const formatDate = (date?: string | Date, relative?: boolean) => {
     return "NA";
   }
 
-  if (relative) {
-    return dayjs(date).fromNow();
+  const parsed = new Date(date);
+  if (!isValid(parsed)) {
+    return "NA";
   }
 
-  return dayjs(date).format("DD MMM YYYY hh:mm A");
+  if (relative) {
+    return formatDistanceToNow(parsed, { addSuffix: true });
+  }
+
+  return format(parsed, "dd MMM yyyy hh:mm a");
+};
+
+/**
+ * A phone number as it was typed, in the E.164 form the API takes. Spaces,
+ * hyphens and brackets are dropped, and a ten-digit Indian mobile number, with
+ * or without the leading 0, gets +91: Razorpay collects in India. Anything
+ * else is left for validation to judge.
+ */
+export const normalisePhoneNumber = (value: string) => {
+  const compact = value.replace(/[\s()-]/g, "");
+  const national = /^0?([6-9]\d{9})$/.exec(compact);
+  return national ? `+91${national[1]}` : compact;
 };
