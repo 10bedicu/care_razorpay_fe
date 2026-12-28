@@ -42,3 +42,35 @@
     }
   }
 }
+
+/*
+ * The two rules below reach host markup, which no other plugin style does.
+ * Both match it narrowly and neither is in a layer, so they outrank the
+ * host's utilities.
+ */
+
+/*
+ * care_fe's invoice page puts the menu button for a plugin's payment options
+ * after a Record payment button that is as wide as their group and may not
+ * shrink. The menu button then hangs out of the group by its own width and
+ * the page scrolls sideways. Letting that button shrink keeps both inside.
+ */
+[data-slot="button-group"]:has(> [aria-haspopup="menu"]:last-child)
+  > [data-slot="button"].w-full:first-child {
+  flex-shrink: 1;
+}
+
+/*
+ * The Record payment button of care_fe's Collect payment sheet, joined to the
+ * menu button this plugin puts after it (components/overrides).
+ */
+[data-care-razorpay="split-submit"] {
+  display: flex;
+  align-items: stretch;
+}
+
+[data-care-razorpay="split-submit"]:has([data-slot="popover-trigger"])
+  > [data-slot="button"]:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}

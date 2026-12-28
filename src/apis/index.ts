@@ -16,6 +16,7 @@ import {
   UpdateRazorpayAccountBody,
 } from "@/types/razorpay_account";
 import {
+  HostLocation,
   HostLocationList,
   HostLocationListParams,
   PosConfig,
@@ -141,7 +142,7 @@ export const apis = {
         return await request<PosPayment>(POS_PAYMENTS_PATH, {
           method: "POST",
           body: JSON.stringify(
-            pick(data, ["invoice", "terminal", "amount", "mode"])
+            pick(data, ["invoice", "terminal", "amount", "mode", "record_as"])
           ),
         });
       },
@@ -216,6 +217,12 @@ export const apis = {
       return await request<HostLocationList>(
         `/api/v1/facility/${facilityId}/location/?${query.toString()}`,
         options
+      );
+    },
+    /** One location, for its name. */
+    get: async (facilityId: string, locationId: string) => {
+      return await request<HostLocation>(
+        `/api/v1/facility/${facilityId}/location/${locationId}/`
       );
     },
   },

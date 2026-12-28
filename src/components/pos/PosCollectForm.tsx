@@ -16,6 +16,7 @@ import { APIError, errorMessage } from "@/apis/request";
 import { AmountBlock } from "@/components/common/AmountBlock";
 import { MonetaryDisplay } from "@/components/common/MonetaryDisplay";
 import { MoneyInput } from "@/components/common/MoneyInput";
+import { RecordAsSummary } from "@/components/common/RecordAsSummary";
 import { PosStatusBadge } from "@/components/pos/PosStatusBadge";
 import {
   Alert,
@@ -68,6 +69,7 @@ import { amountDue, amountPaid, fixed2, formatINR, isPositive } from "@/lib/mone
 import {
   PosDraft,
   posAmountProblem,
+  posCarriedAmount,
   posCollectTerminals,
   posIsFullAmount,
   posModeFor,
@@ -89,6 +91,7 @@ import {
   PosPaymentList,
   PosTerminal,
 } from "@/types/pos";
+import { RecordAs } from "@/types/record_as";
 
 type PosFormValues = {
   amount: string;
@@ -125,6 +128,10 @@ type PosCollectFormProps = {
   otherChannelsOpen: boolean;
   /** Values to start from ("Try again"); otherwise the outstanding and the last terminal. */
   draft: PosDraft | null;
+  /** The amount in the host's Collect payment form, when opened from it: the amount starts there. */
+  carriedAmount?: string;
+  /** How CARE records the payment, when the host's Collect payment form was filled for it. */
+  recordAs?: RecordAs;
   create: PosCreateMutation;
   /** Moves focus to the form's heading (coming back from another view). */
   focusHeading: boolean;
@@ -151,6 +158,8 @@ export function PosCollectForm({
   onRetryTerminals,
   otherChannelsOpen,
   draft,
+  carriedAmount,
+  recordAs,
   create,
   focusHeading,
   onViewPayment,
@@ -171,11 +180,15 @@ export function PosCollectForm({
     draft?.terminal ?? remembered
   );
   const terminalOf = (id: string) => options.find((option) => option.id === id);
+  // as the form opened: what is due may change under it
+  const [carried] = useState(() =>
+    posCarriedAmount(carriedAmount, outstanding)
+  );
 
   const form = useForm<PosFormValues>({
     mode: "onTouched",
     defaultValues: {
-      amount: draft?.amount ?? fixed2(outstanding),
+      amount: draft?.amount ?? carried ?? fixed2(outstanding),
       terminal: defaultTerminal ?? "",
       mode: draft?.mode ?? posModeFor(terminalOf(defaultTerminal ?? "")),
     },
@@ -249,12 +262,13 @@ export function PosCollectForm({
   // While the amount is untouched it follows what is due, which a payment
   // elsewhere (cash, a link) may change while the form is open. An amount
   // the server refused stays, checked against what is due now, so the
-  // cashier sees why nothing was sent ("Use full amount" fixes it).
+  // cashier sees why nothing was sent ("Use full amount" fixes it). So does
+  // one brought from "Try again" or the host's form: the cashier chose it.
   const followed = useRef(outstanding);
   useEffect(() => {
     if (followed.current === outstanding) return;
     followed.current = outstanding;
-    if (draft) return;
+    if (draft || carried) return;
     const state = form.getFieldState("amount");
     if (state.isDirty) return;
     if (state.error) {
@@ -262,7 +276,7 @@ export function PosCollectForm({
       return;
     }
     form.resetField("amount", { defaultValue: fixed2(outstanding) });
-  }, [outstanding, draft, form]);
+  }, [outstanding, draft, carried, form]);
 
   // Terminals arrive after the form, and their `busy` changes: keep a
   // terminal the user chose, otherwise move to the default one.
@@ -304,6 +318,7 @@ export function PosCollectForm({
           terminal: values.terminal,
           amount: fixed2(values.amount),
           mode: values.mode,
+          ...(recordAs ? { record_as: recordAs } : {}),
         },
         terminalName: terminalOf(values.terminal)?.name ?? "",
       },
@@ -342,6 +357,10 @@ export function PosCollectForm({
               due={outstanding}
               paid={isPositive(paid) ? paid : undefined}
             />
+
+            {recordAs && (
+              <RecordAsSummary facilityId={facilityId} recordAs={recordAs} />
+            )}
 
             {blockedCode && (
               <Alert variant="warning" role="status">

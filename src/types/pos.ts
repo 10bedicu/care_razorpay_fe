@@ -7,6 +7,8 @@
  * not know, so the request types list exactly what may be sent.
  */
 
+import type { RecordAs, RecordAsDetails } from "./record_as.ts";
+
 // --- config ---------------------------------------------------------------
 
 /** Where the facility's POS credentials come from; `null` when there are none. */
@@ -236,6 +238,8 @@ export type PosPayment = {
   timeout_at: string | null;
   /** The server's clock when it rendered the record. */
   server_time: string;
+  /** How CARE records what is paid, when that was asked for (RecordAsDetails). */
+  record_as?: RecordAsDetails | null;
 };
 
 /** Why no new payment can be started on the invoice, from the server. */
@@ -262,6 +266,8 @@ export type PosPaymentCreate = {
   amount?: string;
   /** One of the terminal's `modes`; default its first. */
   mode?: PosMode;
+  /** How CARE records the payment; its location replaces the terminal's. */
+  record_as?: RecordAs;
 };
 
 // --- errors -----------------------------------------------------------------
@@ -281,6 +287,10 @@ export type PosCollectErrorCode =
   | "invoice_busy"
   | "unrecorded_payment"
   | "abdm_order_open"
+  // the location of `record_as`
+  | "location_not_found"
+  | "location_facility_mismatch"
+  | "location_forbidden"
   | PosVendorRefusalCode
   | "vendor_unreachable"
   | "push_in_progress";

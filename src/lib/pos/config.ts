@@ -80,3 +80,12 @@ export function posAccess({ data, error }: PosConfigQueryState): PosAccess {
     paymentTimeoutSeconds: data?.payment_timeout_seconds ?? null,
   };
 }
+
+/**
+ * Whether a menu offers "Collect on POS terminal". Not while the setup
+ * loads, when POS is not there for the user (403, 404), or when the user may
+ * not collect. On any other failure it is offered: its sheet says what went
+ * wrong and has Retry.
+ */
+export const posCollectOffered = (access: PosAccess): boolean =>
+  access.state === "error" || (access.state === "ready" && access.canCollect);

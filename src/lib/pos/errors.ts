@@ -85,6 +85,10 @@ const COLLECT_FIELDS: Record<PosCollectErrorCode, string | null> = {
   invoice_busy: null,
   unrecorded_payment: null,
   abdm_order_open: null,
+  // the location is chosen in the host's Collect payment form, not here
+  location_not_found: null,
+  location_facility_mismatch: null,
+  location_forbidden: null,
   credentials_rejected: null,
   terminal_not_registered: "terminal",
   mode_not_enabled: "mode",

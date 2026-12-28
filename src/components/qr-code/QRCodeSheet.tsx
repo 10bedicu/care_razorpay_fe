@@ -12,6 +12,7 @@ import {
 } from "@/components/qr-code/CreateQRCodeForm";
 import { QRCodeDetails, QROrigin } from "@/components/qr-code/QRCodeDetails";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { CollectDraft } from "@/lib/collectDraft";
 import { I18NNAMESPACE } from "@/lib/constants";
 import { defaultExpiry, QR_CODE_MIN_LEAD_MS } from "@/lib/expiry";
 import { createOrigin, qrState } from "@/lib/paymentState";
@@ -30,6 +31,8 @@ type QRCodeSheetProps = {
   facilityId: string;
   invoice: HostInvoice;
   config: PluginConfig;
+  /** The host's Collect payment form as it was filled, when opened from it. */
+  draft?: CollectDraft | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -43,6 +46,7 @@ export function QRCodeSheet({
   facilityId,
   invoice,
   config,
+  draft,
   open,
   onOpenChange,
 }: QRCodeSheetProps) {
@@ -60,6 +64,7 @@ export function QRCodeSheet({
           facilityId={facilityId}
           invoice={invoice}
           config={config}
+          draft={draft}
           onClose={() => onOpenChange(false)}
         />
       </SheetContent>
@@ -71,12 +76,14 @@ function QRCodeFlow({
   facilityId,
   invoice,
   config,
+  draft,
   onClose,
 }: Omit<QRCodeSheetProps, "open" | "onOpenChange"> & {
   onClose: () => void;
 }) {
   const { t } = useTranslation(I18NNAMESPACE);
   const queryClient = useQueryClient();
+  const recordAs = draft?.recordAs;
   const [view, setView] = useState<QRSheetView>({
     kind: "form",
     returning: false,
@@ -132,8 +139,10 @@ function QRCodeFlow({
     case "form":
       return (
         <CreateQRCodeForm
+          facilityId={facilityId}
           invoice={invoice}
           config={config}
+          recordAs={recordAs}
           create={create}
           focusHeading={view.returning}
           onOpenRecord={(record) =>
@@ -160,7 +169,8 @@ function QRCodeFlow({
             create.mutate(
               qrCodeBody(
                 invoice.id,
-                defaultExpiry(config.qrCodeExpiryMs, QR_CODE_MIN_LEAD_MS)
+                defaultExpiry(config.qrCodeExpiryMs, QR_CODE_MIN_LEAD_MS),
+                recordAs
               )
             )
           }

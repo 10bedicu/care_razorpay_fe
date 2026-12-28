@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { APIError, fieldErrors } from "@/apis/request";
 import { AmountBlock } from "@/components/common/AmountBlock";
+import { RecordAsSummary } from "@/components/common/RecordAsSummary";
 import { RequestErrorAlert } from "@/components/common/RequestErrorAlert";
 import { ActiveQRCodes } from "@/components/qr-code/ActiveQRCodes";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -38,6 +39,7 @@ import {
   qrCodeBody,
   QRCodeRecord,
 } from "@/types/qr-code";
+import { RecordAs } from "@/types/record_as";
 
 /** What create answered, with CARE's record when the answer was a payment. */
 export type CreateQRCodeResult = {
@@ -53,8 +55,11 @@ export type CreateQRCodeMutation = UseMutationResult<
 >;
 
 type CreateQRCodeFormProps = {
+  facilityId: string;
   invoice: HostInvoice;
   config: PluginConfig;
+  /** How CARE records the payment, when the host's Collect payment form was filled for it. */
+  recordAs?: RecordAs;
   /** Owned by the sheet, which also offers a new QR code once one closes. */
   create: CreateQRCodeMutation;
   focusHeading?: boolean;
@@ -80,8 +85,10 @@ type QRFormValues = z.infer<ReturnType<typeof qrFormSchema>>;
 
 /** The QR sheet's first view: what is due, open QR codes, and a new one. */
 export function CreateQRCodeForm({
+  facilityId,
   invoice,
   config,
+  recordAs,
   create,
   focusHeading = false,
   onOpenRecord,
@@ -116,7 +123,7 @@ export function CreateQRCodeForm({
   const paid = amountPaid(invoice);
 
   function onSubmit(values: QRFormValues) {
-    create.mutate(qrCodeBody(invoice.id, values.closes_at), {
+    create.mutate(qrCodeBody(invoice.id, values.closes_at, recordAs), {
       onError: (error) => {
         const closesAt = fieldErrors(error).find(
           ({ field }) => field === "closes_at"
@@ -173,6 +180,10 @@ export function CreateQRCodeForm({
                   {t("nothing_due_description")}
                 </AlertDescription>
               </Alert>
+            )}
+
+            {recordAs && (
+              <RecordAsSummary facilityId={facilityId} recordAs={recordAs} />
             )}
 
             <ActiveQRCodes invoiceId={invoice.id} onOpen={onOpenRecord} />

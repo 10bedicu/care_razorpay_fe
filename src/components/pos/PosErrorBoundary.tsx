@@ -32,9 +32,17 @@ class Boundary extends Component<BoundaryProps, BoundaryState> {
  * stays, disabled, with the reason. It resets when the menu is opened again,
  * which mounts the plugin afresh. A payment already sent is not affected: the
  * server follows it and records it.
+ *
+ * Outside a menu, pass the `fallback` to show instead of the row.
  */
-export function PosErrorBoundary({ children }: { children: ReactNode }) {
-  return <Boundary fallback={<PosUnavailableRow />}>{children}</Boundary>;
+export function PosErrorBoundary({
+  children,
+  fallback = <PosUnavailableRow />,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+}) {
+  return <Boundary fallback={fallback}>{children}</Boundary>;
 }
 
 function PosUnavailableRow() {

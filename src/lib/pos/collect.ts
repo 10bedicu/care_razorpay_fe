@@ -251,3 +251,18 @@ export function posRetryDraft(
     mode: payment.mode,
   };
 }
+
+/**
+ * The amount a form opened from the host's Collect payment form starts with:
+ * the amount typed there, capped at what is due. `undefined` when that is
+ * not an amount above zero: the form then starts from what is due.
+ */
+export function posCarriedAmount(
+  carried: string | undefined,
+  outstanding: string
+): string | undefined {
+  const amount = toDecimal(carried);
+  const limit = toDecimal(outstanding);
+  if (!amount?.gt(0) || !limit?.gt(0)) return undefined;
+  return fixed2(amount.gt(limit) ? limit : amount);
+}

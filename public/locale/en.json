@@ -442,5 +442,20 @@
   "pos__request_failed_title": "The payment request failed",
   "pos__note_timed_out": "The patient did not pay in time. CARE is withdrawing the request from the terminal.",
   "pos__note_payment_in_progress": "The patient is paying on the terminal. If they finish, the payment is recorded; if not, CARE cancels the request.",
-  "pos__refused_terminal": "{{terminal}}: {{message}}"
+  "pos__refused_terminal": "{{terminal}}: {{message}}",
+  "collect_sheet__more_methods": "More ways to collect",
+  "record_as__title": "Recorded in CARE as",
+  "record_as__description": "From the Collect Payment form. CARE records the payment this way once Razorpay confirms it.",
+  "record_as__type": "Payment type",
+  "record_as__type_payment": "Payment",
+  "record_as__type_advance": "Advance",
+  "record_as__issuer": "Issuer type",
+  "record_as__issuer_patient": "Patient",
+  "record_as__issuer_insurer": "Insurer",
+  "record_as__location": "Location",
+  "record_as__location_unnamed": "The location chosen in the form",
+  "record_as__note": "Note",
+  "pos__error_location_not_found": "The location chosen in the Collect Payment form could not be found. Close this and choose another location there.",
+  "pos__error_location_facility_mismatch": "The location chosen in the Collect Payment form belongs to another facility. Close this and choose another location there.",
+  "pos__error_location_forbidden": "You do not have permission to record payments at the location chosen in the Collect Payment form. Close this and choose another location there."
 }

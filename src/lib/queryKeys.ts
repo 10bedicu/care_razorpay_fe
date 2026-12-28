@@ -37,3 +37,6 @@ export const posQueryKeys = {
       ? ([...POS, "locations", facilityId] as const)
       : ([...POS, "locations", facilityId, params] as const),
 };
+
+/** One of the host's locations, for its name: `[…, facilityId, locationId]`. */
+export const LOCATION_QUERY_KEY = "razorpayLocation";

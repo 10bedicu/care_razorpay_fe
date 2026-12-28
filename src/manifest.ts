@@ -1,5 +1,7 @@
 import { lazy } from "react";
 
+import CollectPaymentSheet from "./components/overrides/CollectPaymentSheet";
+
 const manifest = {
   plugin: "care_razorpay",
   routes: {},
@@ -14,6 +16,15 @@ const manifest = {
   },
   navItems: [],
   encounterTabs: {},
+  overrides: [
+    {
+      // care_fe's Collect payment sheet, which it registers under this name
+      component: "PaymentReconciliationSheet",
+      replacement: CollectPaymentSheet,
+      description:
+        "Razorpay methods beside Record payment in the Collect payment sheet",
+    },
+  ],
 };
 
 export default manifest;

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { APIError } from "../../apis/request.ts";
 import type { PosConfig } from "../../types/pos.ts";
-import { posAccess } from "./config.ts";
+import { posAccess, posCollectOffered } from "./config.ts";
 
 /** GET pos_config/{facility_id}/ as test_pos_api.py's TestConfig sees it. */
 const config = (fields: Partial<PosConfig> = {}): PosConfig => ({
@@ -130,4 +130,30 @@ test("an answer stays usable when a later refetch fails", () => {
   assert.equal(access.error, null);
   assert.equal(access.canCollect, true);
   assert.equal(access.showsAdmin, false);
+});
+
+test("a menu offers POS to those who collect, and on a fault", () => {
+  const offered = (state: Parameters<typeof posAccess>[0]) =>
+    posCollectOffered(posAccess(state));
+
+  assert.equal(offered({ data: config() }), true);
+  assert.equal(offered({ error: new APIError("Server error", null, 500) }), true);
+
+  // loading, not there for the user, not set up, may not collect
+  assert.equal(offered({}), false);
+  assert.equal(offered({ error: new APIError("Forbidden", null, 403) }), false);
+  assert.equal(offered({ error: new APIError("Not found", null, 404) }), false);
+  assert.equal(offered({ data: config({ configured: false }) }), false);
+  assert.equal(
+    offered({
+      data: config({
+        permissions: {
+          can_collect: false,
+          can_manage_terminals: true,
+          can_manage_credentials: false,
+        },
+      }),
+    }),
+    false,
+  );
 });

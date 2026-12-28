@@ -1,3 +1,5 @@
+import type { RecordAs, RecordAsDetails } from "./record_as.ts";
+
 export type QRCodeStatus = "active" | "closed";
 
 /** Razorpay's QR code as the plug passes it on; amounts in rupees. */
@@ -29,6 +31,8 @@ export type QRCodeRecord = {
   review_reason: string;
   created_date: string;
   modified_date: string;
+  /** How CARE records what is paid, when that was asked for (RecordAsDetails). */
+  record_as?: RecordAsDetails | null;
 };
 
 export type RefreshQRCodeResponse = {
@@ -97,18 +101,23 @@ export type CreateQRCodeBody = {
   usage: QRCodeUsage;
   is_amount_fixed: boolean;
   closes_at?: string | null;
+  /** How CARE records the payment; a QR code returned again takes the new one. */
+  record_as?: RecordAs;
 };
 
 /**
  * The QR code the plugin makes: one payment of the invoice's whole amount due
- * (single use, fixed amount), closing at `closesAt` if given.
+ * (single use, fixed amount), closing at `closesAt` if given, and recorded
+ * as `recordAs` says when the host's Collect payment form was filled for it.
  */
 export const qrCodeBody = (
   invoiceId: string,
-  closesAt?: Date
+  closesAt?: Date,
+  recordAs?: RecordAs
 ): CreateQRCodeBody => ({
   invoice_id: invoiceId,
   usage: "single_use",
   is_amount_fixed: true,
   closes_at: closesAt?.toISOString(),
+  ...(recordAs ? { record_as: recordAs } : {}),
 });

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { apis } from "@/apis";
 import { APIError, fieldErrors } from "@/apis/request";
 import { AmountBlock } from "@/components/common/AmountBlock";
+import { RecordAsSummary } from "@/components/common/RecordAsSummary";
 import { RequestErrorAlert } from "@/components/common/RequestErrorAlert";
 import { PendingPaymentLinks } from "@/components/payment-link/PendingPaymentLinks";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -44,12 +45,16 @@ import {
   paymentLinkViewFromGateway,
   PaymentRecord,
 } from "@/types/payment_link";
+import { RecordAs } from "@/types/record_as";
 
 export type LinkNotification = { sms: boolean; email: boolean };
 
 type CreatePaymentLinkFormProps = {
+  facilityId: string;
   invoice: HostInvoice;
   config: PluginConfig;
+  /** How CARE records the payment, when the host's Collect payment form was filled for it. */
+  recordAs?: RecordAs;
   /** Focus the form's heading on mount, when the user came back to it. */
   focusHeading?: boolean;
   onCreated: (
@@ -130,8 +135,10 @@ const shownFieldErrors = (error: unknown) =>
 
 /** The link sheet's first view: what is due, unpaid links, and a new link. */
 export function CreatePaymentLinkForm({
+  facilityId,
   invoice,
   config,
+  recordAs,
   focusHeading = false,
   onCreated,
   onOpenRecord,
@@ -188,6 +195,7 @@ export function CreatePaymentLinkForm({
         phone_number: values.notify_via_sms ? values.phone_number : undefined,
         is_partial_payment_allowed: false,
         expires_at: values.expires_at?.toISOString(),
+        ...(recordAs ? { record_as: recordAs } : {}),
       },
       {
         onSuccess: ({ data, status }) =>
@@ -244,6 +252,10 @@ export function CreatePaymentLinkForm({
                   {t("nothing_due_description")}
                 </AlertDescription>
               </Alert>
+            )}
+
+            {recordAs && (
+              <RecordAsSummary facilityId={facilityId} recordAs={recordAs} />
             )}
 
             <PendingPaymentLinks invoiceId={invoice.id} onOpen={onOpenRecord} />

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { PosPayment } from "../../types/pos.ts";
 import {
   posAmountProblem,
+  posCarriedAmount,
   posCloseClearsPin,
   posCollectTerminals,
   posHasOutstanding,
@@ -386,4 +387,16 @@ test("posRetryDraft: same terminal and mode, amount capped at what is due", () =
     mode: "CARD",
   });
   assert.equal(posRetryDraft(payment({ amount: "oops" }), "70").amount, "70.00");
+});
+
+test("posCarriedAmount: the amount typed in the host's form, capped at what is due", () => {
+  assert.equal(posCarriedAmount("250.00", "1180.000000"), "250.00");
+  assert.equal(posCarriedAmount("1180.00", "1180.000000"), "1180.00");
+  // the host's form starts from the invoice total, which may be part paid
+  assert.equal(posCarriedAmount("1180.00", "400.5"), "400.50");
+  for (const carried of [undefined, "", "0", "-5", "oops"]) {
+    assert.equal(posCarriedAmount(carried, "1180"), undefined);
+  }
+  assert.equal(posCarriedAmount("250.00", "0"), undefined);
+  assert.equal(posCarriedAmount("250.00", "oops"), undefined);
 });

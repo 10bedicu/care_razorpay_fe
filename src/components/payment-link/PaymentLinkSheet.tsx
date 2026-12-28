@@ -13,6 +13,7 @@ import {
   PaymentLinkDetails,
 } from "@/components/payment-link/PaymentLinkDetails";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { CollectDraft } from "@/lib/collectDraft";
 import { I18NNAMESPACE } from "@/lib/constants";
 import { PluginConfig } from "@/lib/pluginConfig";
 import { PAYMENT_LINKS_QUERY_KEY } from "@/lib/queryKeys";
@@ -26,6 +27,8 @@ type PaymentLinkSheetProps = {
   facilityId: string;
   invoice: HostInvoice;
   config: PluginConfig;
+  /** The host's Collect payment form as it was filled, when opened from it. */
+  draft?: CollectDraft | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 };
@@ -44,6 +47,7 @@ export function PaymentLinkSheet({
   facilityId,
   invoice,
   config,
+  draft,
   open,
   onOpenChange,
 }: PaymentLinkSheetProps) {
@@ -61,6 +65,7 @@ export function PaymentLinkSheet({
           facilityId={facilityId}
           invoice={invoice}
           config={config}
+          draft={draft}
           onClose={() => onOpenChange(false)}
         />
       </SheetContent>
@@ -72,6 +77,7 @@ function PaymentLinkFlow({
   facilityId,
   invoice,
   config,
+  draft,
   onClose,
 }: Omit<PaymentLinkSheetProps, "open" | "onOpenChange"> & {
   onClose: () => void;
@@ -96,8 +102,10 @@ function PaymentLinkFlow({
     case "form":
       return (
         <CreatePaymentLinkForm
+          facilityId={facilityId}
           invoice={invoice}
           config={config}
+          recordAs={draft?.recordAs}
           focusHeading={view.returning}
           onCreated={(link, origin, notification) => {
             void queryClient.invalidateQueries({

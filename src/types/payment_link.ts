@@ -1,3 +1,5 @@
+import type { RecordAs, RecordAsDetails } from "./record_as.ts";
+
 export type PaymentLinkStatus =
   | "created"
   | "paid"
@@ -37,6 +39,8 @@ export type PaymentRecord = {
   review_reason: string;
   created_date: string;
   modified_date: string;
+  /** How CARE records what is paid, when that was asked for (RecordAsDetails). */
+  record_as?: RecordAsDetails | null;
 };
 
 export type RefreshPaymentLinkResponse = {
@@ -106,4 +110,6 @@ export type CreatePaymentLinkBody = {
   is_partial_payment_allowed: boolean;
   minimum_down_payment?: number | null;
   expires_at?: string | null;
+  /** How CARE records the payment; a link returned again takes the new one. */
+  record_as?: RecordAs;
 };

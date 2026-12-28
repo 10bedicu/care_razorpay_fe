@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PosCollect } from "@/hooks/usePosCollect";
+import { CollectDraft } from "@/lib/collectDraft";
 import { I18NNAMESPACE } from "@/lib/constants";
 import { posHasOutstanding } from "@/lib/pos/collect";
 import { describePosError, posErrorText } from "@/lib/pos/errors";
@@ -37,6 +38,8 @@ type PosCollectSheetProps = {
   onOpenChange: (open: boolean) => void;
   /** The invoice's POS state (usePosCollect), owned by the menu row. */
   collect: PosCollect;
+  /** The host's Collect payment form as it was filled, when opened from it. */
+  draft?: CollectDraft | null;
 };
 
 /**
@@ -51,6 +54,7 @@ export function PosCollectSheet({
   open,
   onOpenChange,
   collect,
+  draft,
 }: PosCollectSheetProps) {
   const { t } = useTranslation(I18NNAMESPACE);
   const { sheetClosed } = collect;
@@ -69,6 +73,7 @@ export function PosCollectSheet({
           facilityId={facilityId}
           invoice={invoice}
           collect={collect}
+          draft={draft}
           onClose={() => onOpenChange(false)}
         />
       </SheetContent>
@@ -80,6 +85,7 @@ type PosCollectBodyProps = {
   facilityId: string;
   invoice: HostInvoice;
   collect: PosCollect;
+  draft?: CollectDraft | null;
   onClose: () => void;
 };
 
@@ -88,6 +94,7 @@ function PosCollectBody({
   facilityId,
   invoice,
   collect,
+  draft,
   onClose,
 }: PosCollectBodyProps) {
   const { t } = useTranslation(I18NNAMESPACE);
@@ -152,6 +159,8 @@ function PosCollectBody({
           onRetryTerminals={() => terminals.refetch()}
           otherChannelsOpen={collect.otherChannelsOpen}
           draft={collect.draft}
+          carriedAmount={draft?.amount}
+          recordAs={draft?.recordAs}
           create={create}
           focusHeading={returning}
           onViewPayment={collect.viewPayment}
