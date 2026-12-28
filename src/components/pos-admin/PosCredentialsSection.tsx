@@ -8,7 +8,7 @@ import * as z from "zod";
 
 import { apis } from "@/apis";
 import { APIError } from "@/apis/request";
-import { refocusIfLost } from "@/components/pos-admin/focus";
+import { refocusIfLost } from "@/lib/focus";
 import { PosErrorAlert } from "@/components/pos-admin/PosErrorAlert";
 import {
   AlertDialog,
@@ -133,7 +133,7 @@ export function PosCredentialsSection({
   useEffect(() => {
     form.reset(
       { username, api_key: "", org_code: orgCode },
-      { keepDirtyValues: true, keepErrors: true }
+      { keepDirtyValues: true, keepErrors: true },
     );
   }, [form, username, orgCode]);
 
@@ -153,7 +153,7 @@ export function PosCredentialsSection({
     try {
       const saved = await apis.pos.config.put(
         facilityId,
-        credentialsBody(values)
+        credentialsBody(values),
       );
       // the key field is emptied: it is never shown again
       form.reset(credentialsFormDefaults(saved));
@@ -177,7 +177,7 @@ export function PosCredentialsSection({
         form.setError(
           info.field,
           { type: "server", message: posErrorText(t, info) },
-          { shouldFocus: true }
+          { shouldFocus: true },
         );
       } else {
         setSaveError({ info, error });
@@ -309,7 +309,9 @@ export function PosCredentialsSection({
                     spellCheck={false}
                   />
                 </FormControl>
-                <FormDescription>{t("pos_admin__org_code_help")}</FormDescription>
+                <FormDescription>
+                  {t("pos_admin__org_code_help")}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}
@@ -446,7 +448,9 @@ function RemoveOverrideDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent finalFocus={finalFocus}>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t("pos_admin__remove_override_title")}</AlertDialogTitle>
+          <AlertDialogTitle>
+            {t("pos_admin__remove_override_title")}
+          </AlertDialogTitle>
           <AlertDialogDescription>
             {deploymentConfigured
               ? t("pos_admin__remove_override_description_default")

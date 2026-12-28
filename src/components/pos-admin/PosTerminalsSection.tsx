@@ -15,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { apis } from "@/apis";
 import { APIError } from "@/apis/request";
 import { RequestErrorAlert } from "@/components/common/RequestErrorAlert";
-import { refocusIfLost } from "@/components/pos-admin/focus";
+import { refocusIfLost } from "@/lib/focus";
 import { PosErrorAlert } from "@/components/pos-admin/PosErrorAlert";
 import { PosTerminalDialog } from "@/components/pos-admin/PosTerminalDialog";
 import {
@@ -134,7 +134,8 @@ export function PosTerminalsSection({
 
   // a refused switch is shown in its row while the row is there
   const rowError =
-    actionError && list?.some((terminal) => terminal.id === actionError.terminalId)
+    actionError &&
+    list?.some((terminal) => terminal.id === actionError.terminalId)
       ? actionError
       : null;
   const sectionError = actionError && !rowError ? actionError : null;
@@ -142,7 +143,8 @@ export function PosTerminalsSection({
     !!list &&
     list.some(
       (terminal) =>
-        terminalRemoveBlock(terminal, { canSetAccountLabel }) === "account_label"
+        terminalRemoveBlock(terminal, { canSetAccountLabel }) ===
+        "account_label",
     );
 
   return (
@@ -254,7 +256,9 @@ export function PosTerminalsSection({
                 setNotice(
                   saved.is_active
                     ? t("pos_admin__terminal_activated", { name: saved.name })
-                    : t("pos_admin__terminal_deactivated", { name: saved.name })
+                    : t("pos_admin__terminal_deactivated", {
+                        name: saved.name,
+                      }),
                 )
               }
               onToggleFailed={(failed, error) => {
@@ -286,7 +290,7 @@ export function PosTerminalsSection({
           setNotice(
             created
               ? t("pos_admin__terminal_added", { name: saved.name })
-              : t("pos_admin__terminal_saved", { name: saved.name })
+              : t("pos_admin__terminal_saved", { name: saved.name }),
           )
         }
         // the row's edit button is gone with a terminal removed meanwhile
@@ -352,18 +356,18 @@ function TerminalItem({
     onMutate: async (active) => {
       await queryClient.cancelQueries({ queryKey: key });
       queryClient.setQueryData<PosTerminalList>(key, (list) =>
-        withTerminalActive(list, terminal.id, active)
+        withTerminalActive(list, terminal.id, active),
       );
     },
     onSuccess: (saved) => {
       queryClient.setQueryData<PosTerminalList>(key, (list) =>
-        withTerminal(list, saved)
+        withTerminal(list, saved),
       );
       onToggled(saved);
     },
     onError: (error, active) => {
       queryClient.setQueryData<PosTerminalList>(key, (list) =>
-        withTerminalActive(list, terminal.id, !active)
+        withTerminalActive(list, terminal.id, !active),
       );
       onToggleFailed(terminal, error);
     },
@@ -371,7 +375,8 @@ function TerminalItem({
     onSettled: () => void refresh(),
   });
 
-  const Icon = terminal.terminal_type === "soundbox" ? Volume2Icon : SmartphoneIcon;
+  const Icon =
+    terminal.terminal_type === "soundbox" ? Volume2Icon : SmartphoneIcon;
   const serial = terminalSerial(terminal);
   const name = terminal.name;
   // busy: the "In use" badge says why; a label: the section's line does
@@ -386,7 +391,7 @@ function TerminalItem({
       className={cn(
         "items-start sm:items-center",
         // the refusal takes a line of its own, under the switch
-        error ? "flex-wrap" : "flex-nowrap"
+        error ? "flex-wrap" : "flex-nowrap",
       )}
     >
       <ItemMedia variant="icon" className="mt-0.5 sm:mt-0">
@@ -413,7 +418,10 @@ function TerminalItem({
         <ItemDescription className="line-clamp-none flex flex-wrap gap-x-3 gap-y-0.5">
           <span>
             {t("pos_admin__serial_label")}{" "}
-            <span className="font-mono" data-serial={serial.full ? "full" : "masked"}>
+            <span
+              className="font-mono"
+              data-serial={serial.full ? "full" : "masked"}
+            >
               {serial.text}
             </span>
           </span>
