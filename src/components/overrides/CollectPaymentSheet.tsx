@@ -11,6 +11,7 @@ import {
 import { RazorpayScope } from "@/components/RazorpayScope";
 import type { RazorpayMethod } from "@/components/payment-options/LinkAndQrRows";
 import type { CollectDraft } from "@/lib/collectDraft";
+import { below, componentKey } from "@/lib/overrideChain";
 import { resolveConfig } from "@/lib/pluginConfig";
 import { HostForm, splitSubmit } from "@/lib/sheetTree";
 import { HostInvoice } from "@/types/invoice";
@@ -31,16 +32,20 @@ type HostSheetProps = {
   isCreditNote?: boolean;
 };
 
-type HostSheet = (props: HostSheetProps) => ReactNode;
-
 type CollectPaymentSheetProps = HostSheetProps & {
-  /** The host's own sheet: its override registry hands it to a replacement. */
-  __base?: ComponentType<HostSheetProps>;
+  /**
+   * What this override replaces, from the host's override registry: the
+   * host's own sheet, or what renders another plug's override of it.
+   */
+  __base?: ComponentType<CollectPaymentSheetProps>;
 };
 
+/** The sheet shown: the host's own, or another plug's in its place. */
+type ShownSheet = (props: CollectPaymentSheetProps) => ReactNode;
+
 const isFunctionComponent = (
-  component: ComponentType<HostSheetProps>,
-): component is HostSheet =>
+  component: ComponentType<CollectPaymentSheetProps>,
+): component is ShownSheet =>
   typeof component === "function" && !component.prototype?.isReactComponent;
 
 /**
@@ -52,6 +57,9 @@ const isFunctionComponent = (
  * button is found in the elements it returns (lib/sheetTree); when it is not
  * found, the sheet shows without the menu.
  *
+ * Where another plug replaces the sheet, the sheet is that plug's, and the
+ * menu is added to it the same way (lib/overrideChain).
+ *
  * A method's sheet opens over this one, carrying what its form was filled
  * with (lib/collectDraft). Closing it closes this one too: a payment may have
  * been recorded meanwhile, and the form under it would offer to record it
@@ -62,9 +70,17 @@ export default function CollectPaymentSheet({
   ...props
 }: CollectPaymentSheetProps) {
   if (!Base) return null;
+  const { component, base } = below(Base);
   // only a function component's elements can be read
-  if (!isFunctionComponent(Base)) return <Base {...props} />;
-  return <SplitCollectSheet base={Base} sheetProps={props} />;
+  if (!isFunctionComponent(component)) return <Base {...props} />;
+  return (
+    <SplitCollectSheet
+      // the sheet's hooks run in this component: another sheet starts anew
+      key={componentKey(component)}
+      shown={component}
+      sheetProps={base ? { ...props, __base: base } : props}
+    />
+  );
 }
 
 /**
@@ -78,11 +94,11 @@ function isBusy(submit: ReactElement, form: HostForm) {
 }
 
 function SplitCollectSheet({
-  base,
+  shown,
   sheetProps,
 }: {
-  base: HostSheet;
-  sheetProps: HostSheetProps;
+  shown: ShownSheet;
+  sheetProps: CollectPaymentSheetProps;
 }) {
   const { facilityId, invoice, isCreditNote, open } = sheetProps;
   const [picked, setPicked] = useState<{
@@ -94,10 +110,10 @@ function SplitCollectSheet({
   const meta = window.__CARE_PLUGIN_RUNTIME__?.meta?.care_razorpay_fe?.config;
   const config = useMemo(() => resolveConfig(meta), [meta]);
 
-  // The host's sheet, rendered as part of this component: its hooks run
-  // here, on every render and in the same order, and what it returns is the
-  // element tree its footer is in.
-  const sheet = base(sheetProps);
+  // The sheet, rendered as part of this component: its hooks run here, on
+  // every render and in the same order, and what it returns is the element
+  // tree its footer is in.
+  const sheet = shown(sheetProps);
 
   // As the invoice page offers its menu: for an issued invoice, not a refund.
   // A method's sheet stays whatever the invoice has become meanwhile.

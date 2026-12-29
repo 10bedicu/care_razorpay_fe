@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+import type { HostOverrides } from "@/lib/overrideChain";
 import type { MetaConfig } from "@/types/meta";
 
 interface CarePluginRuntimeMeta {
@@ -27,6 +28,7 @@ declare global {
   interface Window {
     __CORE_ENV__?: CoreEnv;
     __CARE_PLUGIN_RUNTIME__?: CarePluginRuntime;
+    __careOverrides?: HostOverrides;
   }
 }
 

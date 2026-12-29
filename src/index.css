@@ -54,9 +54,13 @@
  * after a Record payment button that is as wide as their group and may not
  * shrink. The menu button then hangs out of the group by its own width and
  * the page scrolls sideways. Letting that button shrink keeps both inside.
+ *
+ * The menu button is matched as a later sibling, not as the group's last
+ * child: while its menu is open the host puts focus guards after it, and a
+ * rule that stopped matching then would move it from under the pointer.
  */
-[data-slot="button-group"]:has(> [aria-haspopup="menu"]:last-child)
-  > [data-slot="button"].w-full:first-child {
+[data-slot="button-group"]
+  > [data-slot="button"].w-full:first-child:has(~ [aria-haspopup="menu"]) {
   flex-shrink: 1;
 }
 
